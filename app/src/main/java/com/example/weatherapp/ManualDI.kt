@@ -1,7 +1,7 @@
 package com.example.weatherapp
 
-import com.example.weatherapp.data.service.GeocodingService
-import com.example.weatherapp.data.service.WeatherService
+import com.example.weatherapp.data.remote.service.GeocodingService
+import com.example.weatherapp.data.remote.service.WeatherService
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory

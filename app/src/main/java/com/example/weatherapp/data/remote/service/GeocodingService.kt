@@ -1,4 +1,4 @@
-package com.example.weatherapp.data.service
+package com.example.weatherapp.data.remote.service
 
 import com.example.weatherapp.data.model.GeocodingRS
 import retrofit2.http.GET

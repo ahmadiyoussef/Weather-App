@@ -1,7 +1,7 @@
 package com.example.weatherapp.data.repository
 
-import com.example.weatherapp.data.service.GeocodingService
-import com.example.weatherapp.data.service.WeatherService
+import com.example.weatherapp.data.remote.service.GeocodingService
+import com.example.weatherapp.data.remote.service.WeatherService
 
 class WeatherRepository(
     private val weather: WeatherService,
