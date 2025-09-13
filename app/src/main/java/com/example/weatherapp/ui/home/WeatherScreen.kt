@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.weatherapp.ui.components.CityWeatherCard
 
 
 @Composable
@@ -33,7 +34,7 @@ fun WeatherScreen(
         uiState = uiState,
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
-        onSearchChange = viewModel::setQuery,
+        onSearchChange = viewModel::setQuery
     )
 }
 
@@ -49,7 +50,7 @@ fun WeatherScreenContent(
     Box(modifier = modifier) {
         when (uiState) {
             is WeatherUiState.Data -> WeatherListing(
-                tiles = uiState.tiles,
+                city = uiState.tiles,
                 search = uiState.search,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = onRefresh,
@@ -70,7 +71,7 @@ fun WeatherScreenContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WeatherListing(
-    tiles: List<WeatherTileUi>,
+    city: List<WeatherCityUi>,
     search: String,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
@@ -94,54 +95,15 @@ private fun WeatherListing(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(16.dp)
             ) {
-                items(tiles, key = { it.city }) { tile ->
-                    CityTileRow(tile = tile)
-                    Divider(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        thickness = 0.5.dp
-                    )
+                items(city, key = { it.name }) { city ->
+                    CityWeatherCard(city = city, onClick = { /* TODO: navigate to details */ })
                 }
             }
         }
     }
 }
 
-@Composable
-private fun CityTileRow(tile: WeatherTileUi) {
-    val shape = RoundedCornerShape(18.dp)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp)
-            .clip(shape),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-        shape = shape
-    ) {
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .fillMaxSize(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = tile.city,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val subtitle =
-                    (if (tile.isMyLocation) "My Location • " else "") + tile.timeText
-                Text(subtitle, style = MaterialTheme.typography.labelSmall)
-                Text(tile.condition, style = MaterialTheme.typography.bodySmall)
-                Text("H:${tile.highC}°  L:${tile.lowC}°", style = MaterialTheme.typography.labelSmall)
-            }
-            Text("${tile.currentTempC}°", fontSize = 44.sp)
-        }
-    }
-}
+
 
 @Composable
 private fun WeatherError(
@@ -154,9 +116,6 @@ private fun WeatherError(
         Button(onClick = onRetry) { Text("Try again") }
     }
 }
-
-
-
 
 
 

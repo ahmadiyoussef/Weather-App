@@ -6,15 +6,15 @@ sealed interface WeatherUiState {
     data object Loading : WeatherUiState
     data object Error : WeatherUiState
     data class Data(
-        val tiles: List<WeatherTileUi>,
+        val tiles: List<WeatherCityUi>,
         val isRefreshing: Boolean,
         val search: String
     ) : WeatherUiState
 }
 
 @Immutable
-data class WeatherTileUi(
-    val city: String,
+data class WeatherCityUi(
+    val name: String,
     val currentTempC: Int,
     val condition: String,
     val highC: Int,
