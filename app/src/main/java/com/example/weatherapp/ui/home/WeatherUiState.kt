@@ -7,7 +7,8 @@ sealed interface WeatherUiState {
     data object Error : WeatherUiState
     data class Data(
         val tiles: List<WeatherTileUi>,
-        val isRefreshing: Boolean
+        val isRefreshing: Boolean,
+        val search: String
     ) : WeatherUiState
 }
 
