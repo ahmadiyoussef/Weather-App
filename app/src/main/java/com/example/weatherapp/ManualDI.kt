@@ -1,4 +1,4 @@
-package com.example.weatherapp.data
+package com.example.weatherapp
 
 import com.example.weatherapp.data.service.GeocodingService
 import com.example.weatherapp.data.service.WeatherService
@@ -9,13 +9,6 @@ import java.util.concurrent.TimeUnit
 
 class ManualDI {
 
-    private val retrofit: Retrofit by lazy {
-        Retrofit.Builder()
-            .baseUrl("https://api.open-meteo.com/")
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-    }
 
     private val okHttpClient by lazy {
         OkHttpClient.Builder()
