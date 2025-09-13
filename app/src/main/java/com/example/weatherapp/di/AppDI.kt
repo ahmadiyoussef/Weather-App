@@ -2,6 +2,7 @@ package com.example.weatherapp.di
 
 import android.app.Application
 import com.example.weatherapp.ManualDI
+import com.example.weatherapp.data.local.CityStore
 import com.example.weatherapp.data.repository.WeatherRepository
 
 object AppDI {
@@ -12,4 +13,6 @@ object AppDI {
 
     val cityStore by lazy { CityStore(app) }
     val weatherRepository by lazy { WeatherRepository(ManualDI.weatherService, ManualDI.geocodingService) }
+
+
 }
