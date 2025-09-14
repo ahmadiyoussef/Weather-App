@@ -23,7 +23,7 @@ import com.example.weatherapp.ui.components.CityWeatherCard
 fun WeatherScreen(
     modifier: Modifier = Modifier,
     viewModel: WeatherViewModel = viewModel(),
-    onCityClick: (String) -> Unit
+    onCityClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     WeatherScreenContent(
@@ -32,7 +32,8 @@ fun WeatherScreen(
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onSearchChange = viewModel::setQuery,
-                onCityClick = onCityClick
+                onCityClick = onCityClick,
+        onRemoveCity = viewModel::removeCity
     )
 }
 
@@ -44,7 +45,8 @@ fun WeatherScreenContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onSearchChange: (String) -> Unit,
-    onCityClick: (String) -> Unit
+    onCityClick: (String) -> Unit,
+    onRemoveCity: (String) -> Unit
 
 ) {
     Box(modifier = modifier) {
@@ -55,7 +57,8 @@ fun WeatherScreenContent(
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = onRefresh,
                 onSearchChange = onSearchChange,
-                onCityClick = onCityClick
+                onCityClick = onCityClick,
+                onRemoveCity = onRemoveCity
             )
             WeatherUiState.Error -> WeatherError(
                 modifier = Modifier.align(Alignment.Center),
@@ -77,7 +80,8 @@ private fun WeatherListing(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onSearchChange: (String) -> Unit,
-    onCityClick: (String) -> Unit
+    onCityClick: (String) -> Unit,
+    onRemoveCity: (String) -> Unit
 ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -98,7 +102,11 @@ private fun WeatherListing(
                 contentPadding = PaddingValues(16.dp)
             ) {
                 items(city, key = { it.name }) { city ->
-                    CityWeatherCard(city = city,  onClick = { onCityClick(city.name) })
+                    CityWeatherCard(
+                        city = city,
+                        onClick = { onCityClick(city.name) },
+                        onRemove = { onRemoveCity(city.name) }
+                    )
                 }
             }
         }

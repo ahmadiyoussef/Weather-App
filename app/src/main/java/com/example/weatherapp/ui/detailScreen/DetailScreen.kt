@@ -35,7 +35,8 @@ fun DetailsScreen(
     state: DetailsUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onAdd: () -> Unit // <— NEW
+    onAdd: () -> Unit ,
+
 ) {
     Scaffold(
         topBar = {

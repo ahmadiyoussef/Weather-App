@@ -59,7 +59,6 @@ class DetailsViewModel(
         viewModelScope.launch {
             val canonical = canonicalName(resolved.displayName)
             store.addCity(canonical)
-            // flip the UI state flag to show it's saved
             val cur = _ui.value
             if (cur is DetailsUiState.Data) {
                 _ui.value = cur.copy(isInList = true)
@@ -84,4 +83,6 @@ class DetailsViewModel(
             }
         }
     }
+
+
 }
