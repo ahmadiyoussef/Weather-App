@@ -1,25 +1,23 @@
 package com.example.weatherapp.ui.detailScreen
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.weatherapp.data.local.CityStore
 import com.example.weatherapp.data.model.toDetailsUi
 import com.example.weatherapp.data.repository.WeatherRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
 
 
-class DetailsViewModel(
+@HiltViewModel
+class DetailsViewModel @Inject constructor(
     private val repo: WeatherRepository,
     private val store: CityStore
-) : ViewModel() {
+): ViewModel() {
 
     private val _ui = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
     val ui: StateFlow<DetailsUiState> = _ui
@@ -71,18 +69,7 @@ class DetailsViewModel(
     private fun canonicalName(display: String): String =
         display.substringBefore(",").trim()
 
-    companion object {
-        object RepoKey : CreationExtras.Key<WeatherRepository>
-        object StoreKey : CreationExtras.Key<CityStore>
 
-        val factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val repo = this[RepoKey] ?: error("WeatherRepository missing in CreationExtras")
-                val store = this[StoreKey] ?: error("CityStore missing in CreationExtras")
-                DetailsViewModel(repo, store)
-            }
-        }
-    }
 
 
 }

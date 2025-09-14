@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.weatherapp.data.local.CityStore
 import com.example.weatherapp.data.model.ForecastRS
 import com.example.weatherapp.data.repository.WeatherRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,9 +21,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import javax.inject.Inject
 
 
-class WeatherViewModel(
+@HiltViewModel
+class WeatherViewModel @Inject constructor(
     private val repo: WeatherRepository,
     private val store: CityStore
 ) : ViewModel() {
@@ -32,7 +35,7 @@ class WeatherViewModel(
 
     private var currentSearch: String = ""
     private var searchJob: Job? = null
-    private var baseTiles: List<WeatherCityUi> = emptyList()  // <- home list baseline
+    private var baseTiles: List<WeatherCityUi> = emptyList()
 
     init {
         viewModelScope.launch {
@@ -172,18 +175,7 @@ class WeatherViewModel(
         )
     }
 
-    companion object {
-        object RepoKey : CreationExtras.Key<WeatherRepository>
-        object StoreKey : CreationExtras.Key<CityStore>
 
-        val factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val repo = this[RepoKey] ?: error("WeatherRepository missing")
-                val store = this[StoreKey] ?: error("CityStore missing")
-                WeatherViewModel(repo, store)
-            }
-        }
-    }
 
 
 

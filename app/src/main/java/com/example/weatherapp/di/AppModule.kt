@@ -1,22 +1,25 @@
 package com.example.weatherapp.di
 
 
+import android.content.Context
+import com.example.weatherapp.data.local.CityStore
 import com.example.weatherapp.data.remote.service.GeocodingService
 import com.example.weatherapp.data.remote.service.WeatherService
+import com.example.weatherapp.data.repository.WeatherRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.create
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object NetworkModule {
+object AppModule {
 
     @Singleton
     @Provides
@@ -56,4 +59,20 @@ object NetworkModule {
     @Provides
     fun providesGeocodingService(@GeoRetrofit retrofit: Retrofit): GeocodingService =
         retrofit.create(GeocodingService::class.java)
+
+
+    @Singleton
+    @Provides
+    fun provideWeatherRepository(
+        weather: WeatherService,
+        geo: GeocodingService
+    ) = WeatherRepository(weather, geo)
+
+    @Singleton
+    @Provides
+    fun provideCityStore(
+        @ApplicationContext context: Context
+    ) = CityStore(context)
+
+
 }
