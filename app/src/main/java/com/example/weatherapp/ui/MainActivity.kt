@@ -75,12 +75,15 @@ class MainActivity : ComponentActivity() {
                     )
                     LaunchedEffect(cityName) { detailsVm.load(cityName) }
 
+                    LaunchedEffect(cityName) { detailsVm.load(cityName) }
+
                     val state by detailsVm.ui.collectAsStateWithLifecycle()
                     DetailsScreen(
                         state = state,
                         onBack = { nav.popBackStack() },
                         onRetry = { detailsVm.reload() }
                     )
+
                 }
             }
         }

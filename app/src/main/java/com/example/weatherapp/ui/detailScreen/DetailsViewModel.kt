@@ -26,10 +26,17 @@ class DetailsViewModel(
         _ui.value = DetailsUiState.Loading
         viewModelScope.launch {
             try {
-                val resolved = repo.resolveCity(cityName)
+                val resolved = try {
+                    repo.resolveCity(cityName)
+                } catch (e: Exception) {
+                    val short = cityName.substringBefore(",").trim()
+                    repo.resolveCity(short)
+                }
+
                 val forecast = repo.getForecastAt(resolved.lat, resolved.lon)
                 _ui.value = DetailsUiState.Data(forecast.toDetailsUi(resolved.displayName))
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e("DetailsVM", "load failed for $cityName", e)
                 _ui.value = DetailsUiState.Error
             }
         }

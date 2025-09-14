@@ -16,6 +16,8 @@ data class CurrentRS(
     @SerializedName("surface_pressure")     val surfacePressure: Double?
 )
 
+
+
 data class DailyRS(
     val time: List<String>?,
     @SerializedName("weather_code") val weatherCode: List<Int>?,
