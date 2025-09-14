@@ -71,6 +71,8 @@ class MainActivity : ComponentActivity() {
                                 DetailsViewModel.Companion.RepoKey,
                                 AppDI.weatherRepository
                             )
+                            set(DetailsViewModel.Companion.StoreKey,
+                                AppDI.cityStore)
                         }
                     )
                     LaunchedEffect(cityName) { detailsVm.load(cityName) }
@@ -81,7 +83,8 @@ class MainActivity : ComponentActivity() {
                     DetailsScreen(
                         state = state,
                         onBack = { nav.popBackStack() },
-                        onRetry = { detailsVm.reload() }
+                        onRetry = { detailsVm.reload() },
+                        onAdd = { detailsVm.addCurrentCity() }
                     )
 
                 }

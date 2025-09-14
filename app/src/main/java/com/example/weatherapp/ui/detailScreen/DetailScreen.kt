@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,26 +28,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(
     state: DetailsUiState,
     onBack: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onAdd: () -> Unit // <— NEW
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Details") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                    }
+                },
+                actions = {
+                    if (state is DetailsUiState.Data) {
+                        if (!state.isInList) {
+                            IconButton(onClick = onAdd) {
+                                Icon(Icons.Default.Add, contentDescription = "Add city")
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Saved"
+                            )
+                        }
+                    }
                 }
             )
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state) {
-                is DetailsUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                is DetailsUiState.Loading ->
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
                 is DetailsUiState.Error -> {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Failed to load details")
@@ -56,9 +77,7 @@ fun DetailsScreen(
                 is DetailsUiState.Data -> {
                     val d = state.details
                     Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
+                        Modifier.fillMaxWidth().padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text(d.cityName, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
