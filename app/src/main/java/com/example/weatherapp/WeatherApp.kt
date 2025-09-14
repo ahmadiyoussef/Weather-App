@@ -1,11 +1,7 @@
 package com.example.weatherapp
 
 import android.app.Application
-import com.example.weatherapp.di.AppDI
+import dagger.hilt.android.HiltAndroidApp
 
-class WeatherApp : Application() {
-        override fun onCreate() {
-            super.onCreate()
-           AppDI.init(this)
-        }
-}
+@HiltAndroidApp
+class WeatherApp : Application()
