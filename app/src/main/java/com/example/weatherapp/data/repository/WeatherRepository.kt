@@ -2,8 +2,9 @@ package com.example.weatherapp.data.repository
 
 import com.example.weatherapp.data.remote.service.GeocodingService
 import com.example.weatherapp.data.remote.service.WeatherService
+import javax.inject.Inject
 
-class WeatherRepository @javax.inject.Inject constructor(
+class WeatherRepository @Inject constructor(
     private val weather: WeatherService,
     private val geo: GeocodingService
 )

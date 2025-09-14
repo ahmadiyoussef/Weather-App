@@ -21,10 +21,11 @@ import com.example.weatherapp.ui.components.CityWeatherCard
 import java.util.Locale
 
 
+
 @Composable
 fun WeatherScreen(
     modifier: Modifier = Modifier,
-    viewModel: WeatherViewModel = viewModel(),
+    viewModel: WeatherViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onCityClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

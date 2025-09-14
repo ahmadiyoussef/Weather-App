@@ -87,5 +87,6 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.complier)
+    implementation(libs.hilt.navigation.compose)
 
 }

@@ -22,6 +22,7 @@ import com.example.weatherapp.ui.detailScreen.DetailsViewModel
 import com.example.weatherapp.ui.homeScreen.WeatherScreen
 import com.example.weatherapp.ui.homeScreen.WeatherViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -34,9 +35,7 @@ class MainActivity : ComponentActivity() {
 
             NavHost(navController = nav, startDestination = "home") {
                 composable("home") {
-                    val homeVm: WeatherViewModel = viewModel()
                     WeatherScreen(
-                        viewModel = homeVm,
                         onCityClick = { name -> nav.navigate("details/${Uri.encode(name)}") }
                     )
                 }
@@ -45,7 +44,8 @@ class MainActivity : ComponentActivity() {
                     arguments = listOf(navArgument("city") { type = NavType.StringType })
                 ) { backStackEntry ->
                     val city = backStackEntry.arguments?.getString("city").orEmpty()
-                    val detailsVm: DetailsViewModel = viewModel()
+                    val detailsVm: DetailsViewModel =
+                        androidx.hilt.navigation.compose.hiltViewModel(backStackEntry)
                     LaunchedEffect(city) { detailsVm.load(city) }
                     val state by detailsVm.ui.collectAsStateWithLifecycle()
                     DetailsScreen(
