@@ -186,6 +186,8 @@ class WeatherViewModel(
     }
 
 
+
+
     fun removeCity(name: String) = viewModelScope.launch {
         val canonical = name.substringBefore(",").trim()
         store.removeCity(canonical)
