@@ -18,33 +18,42 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    @Provides
-    fun providesWeatherService(retrofit: Retrofit): WeatherService {
-        return retrofit.create<WeatherService>()
-    }
-
-    @Provides
-    fun providesGeocodingService(retrofit: Retrofit): GeocodingService {
-        return retrofit.create<GeocodingService>()
-    }
-
     @Singleton
     @Provides
-    fun providesRetrofit(okHttpClient: OkHttpClient): Retrofit {
-        return Retrofit.Builder()
-            .baseUrl("https://www.carqueryapi.com/api/0.3/")
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-    }
-
-    @Singleton
-    @Provides
-    fun providesOkHttp(): OkHttpClient {
-        return OkHttpClient.Builder()
+    fun providesOkHttp(): OkHttpClient =
+        OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .build()
-    }
+
+    @Singleton
+    @Provides
+    @WeatherRetrofit
+    fun providesWeatherRetrofit(okHttp: OkHttpClient): Retrofit =
+        Retrofit.Builder()
+            .baseUrl("https://api.open-meteo.com/")
+            .client(okHttp)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+    @Singleton
+    @Provides
+    @GeoRetrofit
+    fun providesGeoRetrofit(okHttp: OkHttpClient): Retrofit =
+        Retrofit.Builder()
+            .baseUrl("https://geocoding-api.open-meteo.com/")
+            .client(okHttp)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+    @Singleton
+    @Provides
+    fun providesWeatherService(@WeatherRetrofit retrofit: Retrofit): WeatherService =
+        retrofit.create(WeatherService::class.java)
+
+    @Singleton
+    @Provides
+    fun providesGeocodingService(@GeoRetrofit retrofit: Retrofit): GeocodingService =
+        retrofit.create(GeocodingService::class.java)
 }
