@@ -1,6 +1,7 @@
 package com.example.weatherapp.data.model
 
-import com.example.weatherapp.ui.home.WeatherCityUi
+import com.example.weatherapp.ui.detailScreen.WeatherDetailsUi
+import com.example.weatherapp.ui.homeScreen.WeatherCityUi
 
 
 private fun codeToState(code: Int?): String = when (code) {
@@ -31,3 +32,10 @@ fun ForecastRS.toWeatherCityUi(displayName: String): WeatherCityUi {
 }
 
 
+fun ForecastRS.toDetailsUi(cityName: String) = WeatherDetailsUi(
+    cityName = cityName,
+    tempC = current?.temperatureC?.toInt() ?: 0,
+    humidityPct = current?.humidity?.toInt() ?: current?.humidity?.toInt() ?: 0,
+    windMS = current?.windSpeed ?: 0.0,
+    pressureHpa = current?.surfacePressure ?: 0.0
+)

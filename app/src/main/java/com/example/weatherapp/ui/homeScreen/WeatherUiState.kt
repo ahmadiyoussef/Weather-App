@@ -1,4 +1,4 @@
-package com.example.weatherapp.ui.home
+package com.example.weatherapp.ui.homeScreen
 
 import androidx.compose.runtime.Immutable
 

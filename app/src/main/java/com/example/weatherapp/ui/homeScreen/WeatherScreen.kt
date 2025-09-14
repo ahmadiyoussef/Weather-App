@@ -1,4 +1,4 @@
-package com.example.weatherapp.ui.home
+package com.example.weatherapp.ui.homeScreen
 
 
 import androidx.compose.foundation.layout.*
@@ -13,11 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.weatherapp.ui.components.CityWeatherCard
@@ -27,6 +23,7 @@ import com.example.weatherapp.ui.components.CityWeatherCard
 fun WeatherScreen(
     modifier: Modifier = Modifier,
     viewModel: WeatherViewModel = viewModel(),
+    onCityClick: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     WeatherScreenContent(
@@ -34,7 +31,8 @@ fun WeatherScreen(
         uiState = uiState,
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
-        onSearchChange = viewModel::setQuery
+        onSearchChange = viewModel::setQuery,
+                onCityClick = onCityClick
     )
 }
 
@@ -45,7 +43,9 @@ fun WeatherScreenContent(
     uiState: WeatherUiState,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
-    onSearchChange: (String) -> Unit
+    onSearchChange: (String) -> Unit,
+    onCityClick: (String) -> Unit
+
 ) {
     Box(modifier = modifier) {
         when (uiState) {
@@ -54,7 +54,8 @@ fun WeatherScreenContent(
                 search = uiState.search,
                 isRefreshing = uiState.isRefreshing,
                 onRefresh = onRefresh,
-                onSearchChange = onSearchChange
+                onSearchChange = onSearchChange,
+                onCityClick = onCityClick
             )
             WeatherUiState.Error -> WeatherError(
                 modifier = Modifier.align(Alignment.Center),
@@ -75,7 +76,8 @@ private fun WeatherListing(
     search: String,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
-    onSearchChange: (String) -> Unit
+    onSearchChange: (String) -> Unit,
+    onCityClick: (String) -> Unit
 ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -96,7 +98,7 @@ private fun WeatherListing(
                 contentPadding = PaddingValues(16.dp)
             ) {
                 items(city, key = { it.name }) { city ->
-                    CityWeatherCard(city = city, onClick = { /* TODO: navigate to details */ })
+                    CityWeatherCard(city = city,  onClick = { onCityClick(city.name) })
                 }
             }
         }
