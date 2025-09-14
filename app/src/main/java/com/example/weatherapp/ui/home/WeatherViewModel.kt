@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.weatherapp.data.local.CityStore
 import com.example.weatherapp.data.model.ForecastRS
 import com.example.weatherapp.data.repository.WeatherRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -17,7 +18,8 @@ import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 
 
 class WeatherViewModel(
@@ -29,18 +31,18 @@ class WeatherViewModel(
     val uiState: StateFlow<WeatherUiState> = _uiState
 
     private var currentSearch: String = ""
+    private var searchJob: Job? = null
+    private var baseTiles: List<WeatherCityUi> = emptyList()  // <- home list baseline
 
     init {
         viewModelScope.launch {
             store.citiesFlow.collect { names ->
-                loadTiles(names)
+                loadBaseTiles(names)
             }
         }
     }
 
-
     fun refresh() {
-        val snapshot = _uiState.value
         _uiState.update { state ->
             when (state) {
                 is WeatherUiState.Data -> state.copy(isRefreshing = true)
@@ -49,46 +51,90 @@ class WeatherViewModel(
         }
         viewModelScope.launch {
             val names = store.citiesFlow.first()
-            loadTiles(names)
+            loadBaseTiles(names)
         }
     }
-
 
     fun retry() {
         viewModelScope.launch {
             _uiState.value = WeatherUiState.Loading
             val names = store.citiesFlow.first()
-            loadTiles(names)
+            loadBaseTiles(names)
         }
     }
 
     fun setQuery(q: String) {
         currentSearch = q
-        val data = _uiState.value as? WeatherUiState.Data ?: return
-        _uiState.value = data.copy(
-            tiles = applyFilter(data.tiles, q),
+        searchJob?.cancel()
+
+        val currentData = _uiState.value as? WeatherUiState.Data
+        val refreshing = currentData?.isRefreshing ?: false
+
+        if (q.isBlank()) {
+            // Show the baseline tiles immediately
+            _uiState.value = WeatherUiState.Data(
+                tiles = baseTiles,
+                isRefreshing = refreshing,
+                search = ""
+            )
+            return
+        }
+
+
+        val local = applyFilter(baseTiles, q)
+        _uiState.value = WeatherUiState.Data(
+            tiles = local,
+            isRefreshing = refreshing,
             search = q
         )
+
+        searchJob = viewModelScope.launch {
+            delay(350)
+            try {
+                val candidates = repo.searchCities(q, limit = 3)
+                val remoteTiles = coroutineScope {
+                    candidates.map { c ->
+                        async {
+                            repo.getForecastAt(c.lat, c.lon).toWeatherCityUi(c.displayName)
+                        }
+                    }.awaitAll()
+                }
+
+                val merged = (local + remoteTiles).distinctBy { it.name }
+                _uiState.update {
+                    WeatherUiState.Data(
+                        tiles = merged,
+                        isRefreshing = false,
+                        search = q
+                    )
+                }
+            } catch (_: Exception) {
+
+            }
+        }
     }
 
 
-
-    private suspend fun loadTiles(names: List<String>) {
+    private suspend fun loadBaseTiles(names: List<String>) = coroutineScope {
         try {
-
             val tiles = names.map { name ->
-                viewModelScope.async {
+                async {
                     val resolved = repo.resolveCity(name)
                     val forecast = repo.getForecastFor(name)
                     forecast.toWeatherCityUi(resolved.displayName)
                 }
             }.awaitAll()
 
-            _uiState.value = WeatherUiState.Data(
-                tiles = applyFilter(tiles, currentSearch),
-                isRefreshing = false,
-                search = currentSearch
-            )
+            baseTiles = tiles
+            if (currentSearch.isBlank()) {
+                _uiState.value = WeatherUiState.Data(
+                    tiles = baseTiles,
+                    isRefreshing = false,
+                    search = ""
+                )
+            } else {
+                setQuery(currentSearch)
+            }
         } catch (_: Exception) {
             _uiState.value = WeatherUiState.Error
         }
@@ -110,13 +156,11 @@ class WeatherViewModel(
             95, 96, 99 -> "Thunderstorm"
             else -> "Cloudy"
         }
-
         val today = 0
         val hi = daily?.tMax?.getOrNull(today)?.toInt() ?: 0
         val lo = daily?.tMin?.getOrNull(today)?.toInt() ?: 0
         val temp = current?.temperatureC?.toInt() ?: 0
         val cond = codeToState(current?.weatherCode)
-
         return WeatherCityUi(
             name = displayName,
             currentTempC = temp,
@@ -134,10 +178,8 @@ class WeatherViewModel(
 
         val factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val repo = this[RepoKey]
-                    ?: error("WeatherRepository missing in CreationExtras")
-                val store = this[StoreKey]
-                    ?: error("CityStore missing in CreationExtras")
+                val repo = this[RepoKey] ?: error("WeatherRepository missing")
+                val store = this[StoreKey] ?: error("CityStore missing")
                 WeatherViewModel(repo, store)
             }
         }
