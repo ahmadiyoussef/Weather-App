@@ -36,7 +36,6 @@ fun DetailsScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onAdd: () -> Unit ,
-
 ) {
     Scaffold(
         topBar = {
