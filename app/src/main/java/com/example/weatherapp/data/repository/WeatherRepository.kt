@@ -3,10 +3,11 @@ package com.example.weatherapp.data.repository
 import com.example.weatherapp.data.remote.service.GeocodingService
 import com.example.weatherapp.data.remote.service.WeatherService
 
-class WeatherRepository(
+class WeatherRepository @javax.inject.Inject constructor(
     private val weather: WeatherService,
     private val geo: GeocodingService
-) {
+)
+{
     data class ResolvedCity(
         val displayName: String,
         val lat: Double,
