@@ -1,5 +1,6 @@
 package com.example.weatherapp.data.repository
 
+import com.example.weatherapp.data.model.ResolvedCity
 import com.example.weatherapp.data.remote.service.GeocodingService
 import com.example.weatherapp.data.remote.service.WeatherService
 import javax.inject.Inject
@@ -9,11 +10,7 @@ class WeatherRepository @Inject constructor(
     private val geo: GeocodingService
 )
 {
-    data class ResolvedCity(
-        val displayName: String,
-        val lat: Double,
-        val lon: Double
-    )
+
 
     suspend fun resolveCity(name: String): ResolvedCity {
         val r = geo.searchCity(name).results?.firstOrNull()
