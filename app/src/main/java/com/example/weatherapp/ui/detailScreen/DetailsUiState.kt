@@ -9,3 +9,12 @@ sealed interface DetailsUiState {
         val isInList: Boolean
     ) : DetailsUiState
 }
+
+
+data class WeatherDetailsUi(
+    val cityName: String,
+    val tempC: Int,
+    val humidityPct: Int,
+    val windMS: Double,
+    val pressureHpa: Double
+)

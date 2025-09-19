@@ -85,7 +85,6 @@ fun CityWeatherCard(
                 )
             }
 
-
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "${city.currentTempC}°",

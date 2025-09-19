@@ -6,8 +6,6 @@ import com.example.weatherapp.domaine.model.City
 import com.example.weatherapp.domaine.model.Temperature
 import com.example.weatherapp.domaine.model.WeatherCondition
 import com.example.weatherapp.domaine.model.WeatherForecast
-import com.example.weatherapp.ui.detailScreen.WeatherDetailsUi
-import com.example.weatherapp.ui.homeScreen.WeatherCityUi
 
 
 
@@ -34,14 +32,6 @@ import com.example.weatherapp.ui.homeScreen.WeatherCityUi
     )
 }
 
- fun ResolvedCity.toCity(): City {
-    return City(
-        name = this.displayName.substringBefore(",").trim(),
-        displayName = this.displayName,
-        latitude = this.lat,
-        longitude = this.lon
-    )
-}
 
  fun codeToDescription(code: Int?): String {
     return when (code) {
@@ -57,24 +47,6 @@ import com.example.weatherapp.ui.homeScreen.WeatherCityUi
 }
 
 
-fun WeatherForecast.toWeatherDetailsUi(): WeatherDetailsUi {
-    return WeatherDetailsUi(
-        cityName = city.displayName,
-        tempC = temperature.current,
-        humidityPct = humidity,
-        windMS = windSpeed,
-        pressureHpa = pressure
-    )
-}
 
-fun WeatherForecast.toWeatherCityUi(): WeatherCityUi {
-    return WeatherCityUi(
-        name = city.displayName,
-        currentTempC = temperature.current,
-        condition = condition.description,
-        highC = temperature.high,
-        lowC = temperature.low,
-        isMyLocation = false,
-        timeText = "now"
-    )
-}
+
+

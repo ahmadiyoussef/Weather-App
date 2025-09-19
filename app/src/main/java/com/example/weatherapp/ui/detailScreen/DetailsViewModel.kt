@@ -1,10 +1,12 @@
 package com.example.weatherapp.ui.detailScreen
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.weatherapp.data.local.CityStore
-import com.example.weatherapp.data.model.toDetailsUi
-import com.example.weatherapp.data.repository.WeatherRepository
+import com.example.weatherapp.domaine.model.City
+import com.example.weatherapp.domaine.usecase.GetCityForecastUseCase
+import com.example.weatherapp.domaine.usecase.ResolveCityUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,63 +15,96 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 
+
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
-    private val repo: WeatherRepository,
+    private val getCityForecastUseCase: GetCityForecastUseCase,
+    private val resolveCityUseCase: ResolveCityUseCase,
     private val store: CityStore
-): ViewModel() {
+) : ViewModel() {
 
     private val _ui = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
     val ui: StateFlow<DetailsUiState> = _ui
 
     private var lastCity: String? = null
-    private var lastResolved: WeatherRepository.ResolvedCity? = null
+    private var lastCityDomain: City? = null
 
     fun load(cityName: String) {
         lastCity = cityName
         _ui.value = DetailsUiState.Loading
+
         viewModelScope.launch {
             try {
-                val resolved = try {
-                    repo.resolveCity(cityName)
-                } catch (e: Exception) {
-                    val short = cityName.substringBefore(",").trim()
-                    repo.resolveCity(short)
+                val resolveResult = resolveCityUseCase(cityName)
+
+                if (resolveResult.isFailure) {
+                    val shortName = cityName.substringBefore(",").trim()
+                    val fallbackResult = resolveCityUseCase(shortName)
+
+                    if (fallbackResult.isFailure) {
+                        _ui.value = DetailsUiState.Error
+                        return@launch
+                    }
+                    lastCityDomain = fallbackResult.getOrThrow()
+                } else {
+                    lastCityDomain = resolveResult.getOrThrow()
                 }
-                lastResolved = resolved
 
-                val forecast = repo.getForecastAt(resolved.lat, resolved.lon)
-                val detailsUi = forecast.toDetailsUi(resolved.displayName)
+                val cityToUse = lastCityDomain ?: run {
+                    _ui.value = DetailsUiState.Error
+                    return@launch
+                }
 
-                val canonical = canonicalName(resolved.displayName)
-                val saved = store.citiesFlow.first()
-                    .any { it.equals(canonical, ignoreCase = true) }
+                val forecastResult = getCityForecastUseCase(
+                    cityToUse.latitude,
+                    cityToUse.longitude,
+                    cityToUse.displayName
+                )
 
-                _ui.value = DetailsUiState.Data(details = detailsUi, isInList = saved)
+                if (forecastResult.isSuccess) {
+                    val forecast = forecastResult.getOrThrow()
+
+                    val detailsUi = WeatherDetailsUi(
+                        cityName = forecast.city.displayName,
+                        tempC = forecast.temperature.current,
+                        humidityPct = forecast.humidity,
+                        windMS = forecast.windSpeed,
+                        pressureHpa = forecast.pressure
+                    )
+
+                    val canonical = canonicalName(cityToUse.displayName)
+                    val saved = store.citiesFlow.first()
+                        .any { it.equals(canonical, ignoreCase = true) }
+
+                    _ui.value = DetailsUiState.Data(details = detailsUi, isInList = saved)
+                } else {
+                    _ui.value = DetailsUiState.Error
+                }
             } catch (e: Exception) {
+                e.printStackTrace()
                 _ui.value = DetailsUiState.Error
             }
         }
     }
 
+
     fun addCurrentCity() {
-        val resolved = lastResolved ?: return
+        val city = lastCityDomain ?: return
         viewModelScope.launch {
-            val canonical = canonicalName(resolved.displayName)
+            val canonical = canonicalName(city.displayName)
             store.addCity(canonical)
-            val cur = _ui.value
-            if (cur is DetailsUiState.Data) {
-                _ui.value = cur.copy(isInList = true)
+            val currentState = _ui.value
+            if (currentState is DetailsUiState.Data) {
+                _ui.value = currentState.copy(isInList = true)
             }
         }
     }
 
-    fun reload() { lastCity?.let { load(it) } }
+    fun reload() {
+        lastCity?.let { load(it) }
+    }
 
-    private fun canonicalName(display: String): String =
-        display.substringBefore(",").trim()
-
-
-
-
+    private fun canonicalName(display: String): String {
+        return display.substringBefore(",").trim()
+    }
 }

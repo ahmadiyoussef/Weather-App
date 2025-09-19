@@ -1,8 +1,12 @@
 package com.example.weatherapp.domaine.usecase
 
+
+import com.example.weatherapp.data.model.ResolvedCity
+import com.example.weatherapp.data.model.toWeatherForecast
 import com.example.weatherapp.data.repository.WeatherRepository
 import com.example.weatherapp.domaine.model.WeatherForecast
-import com.example.weatherapp.domaine.model.toWeatherForecast
+
+
 
 import javax.inject.Inject
 
@@ -13,7 +17,19 @@ class GetCityForecastUseCase @Inject constructor(
         return try {
             val resolvedCity = weatherRepository.resolveCity(cityName)
             val forecast = weatherRepository.getForecastAt(resolvedCity.lat, resolvedCity.lon)
-            Result.success(forecast.toWeatherForecast(resolvedCity))
+            val weatherForecast = forecast.toWeatherForecast(resolvedCity)
+            Result.success(weatherForecast)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend operator fun invoke(lat: Double, lon: Double, cityName: String): Result<WeatherForecast> {
+        return try {
+            val forecast = weatherRepository.getForecastAt(lat, lon)
+            val resolvedCity = ResolvedCity(cityName, lat, lon)
+            val weatherForecast = forecast.toWeatherForecast(resolvedCity)
+            Result.success(weatherForecast)
         } catch (e: Exception) {
             Result.failure(e)
         }

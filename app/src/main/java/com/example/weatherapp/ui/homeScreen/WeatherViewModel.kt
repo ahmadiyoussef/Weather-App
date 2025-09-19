@@ -1,14 +1,11 @@
 package com.example.weatherapp.ui.homeScreen
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.weatherapp.data.local.CityStore
-import com.example.weatherapp.data.model.ForecastRS
-import com.example.weatherapp.data.repository.WeatherRepository
+import com.example.weatherapp.domaine.usecase.GetCityForecastUseCase
+import com.example.weatherapp.domaine.usecase.GetMultipleCitiesForecastUseCase
+import com.example.weatherapp.domaine.usecase.SearchCitiesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -26,13 +22,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class WeatherViewModel @Inject constructor(
-    private val repo: WeatherRepository,
+    private val getMultipleCitiesForecastUseCase: GetMultipleCitiesForecastUseCase,
+    private val searchCitiesUseCase: SearchCitiesUseCase,
+    private val getCityForecastUseCase: GetCityForecastUseCase,
     private val store: CityStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState
-
     private var currentSearch: String = ""
     private var searchJob: Job? = null
     private var baseTiles: List<WeatherCityUi> = emptyList()
@@ -40,7 +37,15 @@ class WeatherViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             store.citiesFlow.collect { names ->
-                loadBaseTiles(names)
+                if (names.isNotEmpty()) {
+                    loadBaseTiles()
+                } else {
+                    _uiState.value = WeatherUiState.Data(
+                        tiles = emptyList(),
+                        isRefreshing = false,
+                        search = ""
+                    )
+                }
             }
         }
     }
@@ -53,16 +58,14 @@ class WeatherViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            val names = store.citiesFlow.first()
-            loadBaseTiles(names)
+            loadBaseTiles()
         }
     }
 
     fun retry() {
         viewModelScope.launch {
             _uiState.value = WeatherUiState.Loading
-            val names = store.citiesFlow.first()
-            loadBaseTiles(names)
+            loadBaseTiles()
         }
     }
 
@@ -74,7 +77,6 @@ class WeatherViewModel @Inject constructor(
         val refreshing = currentData?.isRefreshing ?: false
 
         if (q.isBlank()) {
-            // Show the baseline tiles immediately
             _uiState.value = WeatherUiState.Data(
                 tiles = baseTiles,
                 isRefreshing = refreshing,
@@ -82,7 +84,6 @@ class WeatherViewModel @Inject constructor(
             )
             return
         }
-
 
         val local = applyFilter(baseTiles, q)
         _uiState.value = WeatherUiState.Data(
@@ -94,51 +95,89 @@ class WeatherViewModel @Inject constructor(
         searchJob = viewModelScope.launch {
             delay(350)
             try {
-                val candidates = repo.searchCities(q, limit = 3)
-                val remoteTiles = coroutineScope {
-                    candidates.map { c ->
-                        async {
-                            repo.getForecastAt(c.lat, c.lon).toWeatherCityUi(c.displayName)
-                        }
-                    }.awaitAll()
-                }
+                val searchResult = searchCitiesUseCase(q, limit = 3)
+                if (searchResult.isSuccess) {
+                    val cities = searchResult.getOrThrow()
+                    val remoteTiles = coroutineScope {
+                        cities.map { city ->
+                            async {
+                                val forecastResult = getCityForecastUseCase(city.displayName)
+                                if (forecastResult.isSuccess) {
+                                    val forecast = forecastResult.getOrThrow()
+                                    WeatherCityUi(
+                                        name = forecast.city.displayName,
+                                        currentTempC = forecast.temperature.current,
+                                        condition = forecast.condition.description,
+                                        highC = forecast.temperature.high,
+                                        lowC = forecast.temperature.low,
+                                        isMyLocation = false,
+                                        timeText = "now"
+                                    )
+                                } else {
+                                    WeatherCityUi(
+                                        name = city.displayName,
+                                        currentTempC = 0,
+                                        condition = "Unknown",
+                                        highC = 0,
+                                        lowC = 0,
+                                        isMyLocation = false,
+                                        timeText = "now"
+                                    )
+                                }
+                            }
+                        }.awaitAll()
+                    }
 
-                val merged = (local + remoteTiles).distinctBy { it.name }
+                    val merged = (local + remoteTiles).distinctBy { it.name }
+                    _uiState.update {
+                        WeatherUiState.Data(
+                            tiles = merged,
+                            isRefreshing = false,
+                            search = q
+                        )
+                    }
+                }
+            } catch (e: Exception) {
                 _uiState.update {
                     WeatherUiState.Data(
-                        tiles = merged,
+                        tiles = local,
                         isRefreshing = false,
                         search = q
                     )
                 }
-            } catch (_: Exception) {
-
             }
         }
     }
 
-
-    private suspend fun loadBaseTiles(names: List<String>) = coroutineScope {
+    private suspend fun loadBaseTiles() {
         try {
-            val tiles = names.map { name ->
-                async {
-                    val resolved = repo.resolveCity(name)
-                    val forecast = repo.getForecastFor(name)
-                    forecast.toWeatherCityUi(resolved.displayName)
+            val result = getMultipleCitiesForecastUseCase()
+            if (result.isSuccess) {
+                baseTiles = result.getOrThrow().map { forecast ->
+                    WeatherCityUi(
+                        name = forecast.city.displayName,
+                        currentTempC = forecast.temperature.current,
+                        condition = forecast.condition.description,
+                        highC = forecast.temperature.high,
+                        lowC = forecast.temperature.low,
+                        isMyLocation = false,
+                        timeText = "now"
+                    )
                 }
-            }.awaitAll()
 
-            baseTiles = tiles
-            if (currentSearch.isBlank()) {
-                _uiState.value = WeatherUiState.Data(
-                    tiles = baseTiles,
-                    isRefreshing = false,
-                    search = ""
-                )
+                if (currentSearch.isBlank()) {
+                    _uiState.value = WeatherUiState.Data(
+                        tiles = baseTiles,
+                        isRefreshing = false,
+                        search = ""
+                    )
+                } else {
+                    setQuery(currentSearch)
+                }
             } else {
-                setQuery(currentSearch)
+                _uiState.value = WeatherUiState.Error
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             _uiState.value = WeatherUiState.Error
         }
     }
@@ -148,37 +187,6 @@ class WeatherViewModel @Inject constructor(
         val q = query.lowercase(Locale.ROOT)
         return list.filter { it.name.lowercase(Locale.ROOT).contains(q) }
     }
-
-    private fun ForecastRS.toWeatherCityUi(displayName: String): WeatherCityUi {
-        fun codeToState(code: Int?): String = when (code) {
-            0 -> "Sunny"
-            1, 2, 3 -> "Partly cloudy"
-            45, 48 -> "Foggy"
-            51, 53, 55, 61, 63, 65 -> "Rainy"
-            71, 73, 75 -> "Snowy"
-            95, 96, 99 -> "Thunderstorm"
-            else -> "Cloudy"
-        }
-        val today = 0
-        val hi = daily?.tMax?.getOrNull(today)?.toInt() ?: 0
-        val lo = daily?.tMin?.getOrNull(today)?.toInt() ?: 0
-        val temp = current?.temperatureC?.toInt() ?: 0
-        val cond = codeToState(current?.weatherCode)
-        return WeatherCityUi(
-            name = displayName,
-            currentTempC = temp,
-            condition = cond,
-            highC = hi,
-            lowC = lo,
-            isMyLocation = false,
-            timeText = "now"
-        )
-    }
-
-
-
-
-
 
     fun removeCity(name: String) = viewModelScope.launch {
         val canonical = name.substringBefore(",").trim()

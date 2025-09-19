@@ -11,14 +11,12 @@ class WeatherRepository @Inject constructor(
 )
 {
 
-
     suspend fun resolveCity(name: String): ResolvedCity {
         val r = geo.searchCity(name).results?.firstOrNull()
             ?: error("City not found: $name")
         val display = listOfNotNull(r.name, r.admin1, r.country).joinToString(", ")
         return ResolvedCity(display, r.latitude ?: error("lat"), r.longitude ?: error("lon"))
     }
-
 
 
     suspend fun searchCities(query: String, limit: Int = 5): List<ResolvedCity> {
@@ -35,6 +33,4 @@ class WeatherRepository @Inject constructor(
         weather.getForecast(lat, lon)
 
 
-    suspend fun getForecastFor(name: String) =
-        weather.getForecast(lat = resolveCity(name).lat, lon = resolveCity(name).lon)
 }
