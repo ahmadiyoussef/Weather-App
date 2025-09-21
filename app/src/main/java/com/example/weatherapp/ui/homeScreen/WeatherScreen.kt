@@ -21,8 +21,7 @@ import java.util.Locale
 
 
 @Composable
-fun WeatherScreen(
-    modifier: Modifier = Modifier,
+fun WeatherScreen(modifier: Modifier = Modifier.fillMaxSize(),
     viewModel: WeatherViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onCityClick: (String) -> Unit = {}
 ) {
